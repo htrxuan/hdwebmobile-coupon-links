@@ -3,7 +3,7 @@
 /**
  * Plugin Name: HDWebmobile Coupon Links
  * Plugin URI: https://hdwebmobile.com/plugins/hdwebmobile-coupon-links/
- * Description: Cart-condition coupons and apply-by-link URLs. A coupon link only ever applies an existing published coupon by exact code, and coupon conditions are edited only on the coupon screen.
+ * Description: Share links that add a coupon to the cart (saved until the cart qualifies), plus per-coupon cart conditions.
  * Version: 1.0.0
  * Author: htrxuan - Han Tran
  * Author URI: https://hdwebmobile.com/

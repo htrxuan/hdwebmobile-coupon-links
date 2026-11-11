@@ -28,8 +28,10 @@ final class HDCL_Link
     const QUERY_VAR   = 'hdcl_coupon';
     const REDIRECT_VAR = 'hdcl_redirect';
     const RATE_SECONDS = 10;
+    const PENDING_KEY  = 'hdcl_pending_coupon';
 
     private static $instance = null;
+    private $applying_pending = false;
 
     public static function get_instance()
     {
@@ -42,6 +44,9 @@ final class HDCL_Link
     private function __construct()
     {
         add_action('wp_loaded', array($this, 'maybe_apply'));
+        // Runs on every cart recalculation, classic and Store API alike, so a saved coupon
+        // is applied as soon as the cart qualifies, however the shopper changed it.
+        add_action('woocommerce_after_calculate_totals', array($this, 'maybe_apply_pending'));
     }
 
     public function maybe_apply()
@@ -76,10 +81,81 @@ final class HDCL_Link
             return;
         }
 
+        // A link is usually opened before shopping, when the cart can't meet the coupon's
+        // conditions yet. Rather than rejecting it, keep the code in the shopper's session and
+        // apply it once the cart qualifies (maybe_apply_pending()). The same validation runs
+        // then, so waiting never lets a coupon apply to a cart that doesn't qualify.
+        $result = (new \WC_Discounts(WC()->cart))->is_coupon_valid($coupon);
+        if (true !== $result && self::can_still_apply($coupon) && WC()->session) {
+            WC()->session->set_customer_session_cookie(true);
+            WC()->session->set(self::PENDING_KEY, $code);
+            wc_add_notice(
+                sprintf(
+                    /* translators: 1: coupon code, 2: why the cart doesn't qualify yet */
+                    __('Coupon "%1$s" is saved and will be applied automatically when your cart qualifies. %2$s', 'hdwebmobile-coupon-links'),
+                    esc_html(wc_strtoupper($code)),
+                    wp_strip_all_tags(is_wp_error($result) ? $result->get_error_message() : '')
+                ),
+                'notice'
+            );
+            $this->redirect();
+            return;
+        }
+
         // WooCommerce validates everything (and emits its own notice on success/failure).
         WC()->cart->apply_coupon($code);
 
         $this->redirect();
+    }
+
+    /**
+     * Whether waiting could ever help: an expired or used-up coupon won't start qualifying
+     * because the cart changes, so those are rejected straight away as before.
+     */
+    private static function can_still_apply($coupon)
+    {
+        $expires = $coupon->get_date_expires();
+        if ($expires && $expires->getTimestamp() < time()) {
+            return false;
+        }
+
+        $limit = $coupon->get_usage_limit();
+        return !($limit && $coupon->get_usage_count() >= $limit);
+    }
+
+    public function maybe_apply_pending($cart)
+    {
+        if ($this->applying_pending || !WC()->session || $cart->is_empty()) {
+            return;
+        }
+
+        $code = WC()->session->get(self::PENDING_KEY);
+        if (!$code) {
+            return;
+        }
+
+        $coupon = new \WC_Coupon($code);
+        if (
+            $cart->has_discount($code)
+            || !$coupon->get_id()
+            || 'publish' !== get_post_status($coupon->get_id())
+            || !self::can_still_apply($coupon)
+        ) {
+            WC()->session->set(self::PENDING_KEY, null);
+            return;
+        }
+
+        if (true !== (new \WC_Discounts($cart))->is_coupon_valid($coupon)) {
+            return;
+        }
+
+        // apply_coupon() and the follow-up recalculation fire this hook again.
+        $this->applying_pending = true;
+        WC()->session->set(self::PENDING_KEY, null);
+        if ($cart->apply_coupon($code)) {
+            $cart->calculate_totals();
+        }
+        $this->applying_pending = false;
     }
 
     private function is_rate_limited()
