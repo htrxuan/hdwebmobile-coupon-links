@@ -9,8 +9,8 @@ if (!defined('ABSPATH')) {
 /**
  * Extra "the cart must..." conditions on a WooCommerce coupon, edited on the coupon screen.
  *
- * "Advanced Coupons for WooCommerce" (<= 4.7.1.1) shipped a stored-XSS bug: a value saved
- * against a coupon was later rendered to storefront visitors without escaping.
+ * A common stored-XSS pattern in coupon add-ons is a value saved against a coupon that is
+ * later rendered to storefront visitors without escaping.
  *
  * This class avoids that class of bug by construction:
  *   - Conditions are edited ONLY inside WooCommerce's own coupon-data panel, which is behind
@@ -135,10 +135,16 @@ final class HDCL_Conditions
      */
     public function save_fields($coupon_id, $coupon)
     {
-        // WooCommerce has already verified its own coupon nonce and the edit_shop_coupon
-        // capability before this hook fires. Every value in this array is rebuilt below with
-        // absint()/wc_format_decimal() -- nothing from $raw is stored or used as-is.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+        // Defensive, inline: WooCommerce already verified this nonce and capability before the
+        // hook fires, but the handler must not rely on that.
+        check_admin_referer('woocommerce_save_data', 'woocommerce_meta_nonce');
+        if (!current_user_can('edit_shop_coupon', $coupon_id)) {
+            return;
+        }
+
+        // Every value in this array is rebuilt below with absint()/wc_format_decimal() --
+        // nothing from $raw is stored or used as-is.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
         $raw = isset($_POST['hdcl_conditions']) && is_array($_POST['hdcl_conditions']) ? (array) wp_unslash($_POST['hdcl_conditions']) : array();
 
         $conditions = array(
