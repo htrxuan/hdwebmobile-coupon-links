@@ -5,7 +5,7 @@ Tags: coupon links, coupon url, auto apply coupon, discount link, cart condition
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -81,6 +81,9 @@ Use `https://yourstore.com/?hdcl_coupon=YOURCODE`. When a visitor opens it, the 
 3. The same cart after one more item is added: the saved coupon was applied automatically.
 
 == Changelog ==
+
+= 1.0.2 =
+* Improved: on the WooCommerce > HDWebmobile page, other HDWebmobile plugins that are on WordPress.org open WordPress's own plugin details window, where they can be installed. Plugins that are installed but inactive can be activated from their card.
 
 = 1.0.1 =
 * Hardening: saving coupon conditions now checks the request nonce and the user's capability in the save handler itself.
