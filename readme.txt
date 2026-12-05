@@ -1,8 +1,8 @@
 === HDWebmobile Coupon Links ===
 Contributors: htrxuan
 Donate link: https://paypal.me/htrxuan/20
-Tags: woocommerce, coupons, coupon url, cart conditions, discount link
-Requires at least: 6.9
+Tags: coupon links, coupon url, auto apply coupon, discount link, cart conditions
+Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
@@ -10,7 +10,7 @@ Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Share links that add a coupon to the cart (saved until the cart qualifies), plus per-coupon cart conditions.
+Share links that add a coupon to the cart, saved until the cart qualifies, plus per-coupon cart conditions such as minimum items or categories.
 
 == Description ==
 
@@ -26,9 +26,11 @@ HDWebmobile Coupon Links adds two things to WooCommerce's own coupons:
 * **No new admin screens to learn.** Conditions live on WooCommerce's own coupon edit screen, and a link is just your store URL plus the coupon code.
 * **Free, with every feature included.** There is no paid tier or upgrade.
 
-= Security by design =
-* **No free-text coupon fields.** Conditions are edited only inside WooCommerce's own coupon-data panel (behind the `edit_shop_coupon` capability and WooCommerce's coupon nonce), and **every stored value is a number** (product IDs, category IDs, a count, a subtotal). A condition never produces output: it only yields "met / not met", and the rejection message is built from translated strings and `wc_price()`, never from a stored value.
-* **A coupon link can only ever apply an existing, published coupon.** The `hdcl_coupon` value is normalised and looked up with `WC_Coupon`; if it does not resolve to a published coupon, nothing happens. The code is handed to WooCommerce's own validation and `apply_coupon()`, so every usage rule (expiry, usage limits, minimum/maximum spend, allowed emails) plus the cart conditions above are still enforced -- including for a saved coupon, which is re-validated before it is applied. There is **no code path** that creates a coupon, edits one, or sets a discount amount. The endpoint is also rate-limited per visitor, and any redirect target is passed through `wp_validate_redirect()` (same-site only).
+= Technical & Security Highlights =
+* **Only real coupons.** A link can only apply an existing, published coupon, and WooCommerce still checks every usage rule (expiry, limits, minimum spend, allowed emails).
+* **Conditions are numbers, not free text.** Cart conditions are saved as product IDs, category IDs and amounts inside WooCommerce's own coupon screen.
+* **Block and classic Checkout.** The coupon is applied to the cart through WooCommerce itself, so it shows on the block-based and the classic Cart and Checkout.
+* **HPOS compatible.** Declared compatible with WooCommerce High-Performance Order Storage. Order data, where used, goes through the WooCommerce order API.
 
 = Key Features =
 * Per-coupon cart conditions: required product, required category, minimum item count, minimum subtotal
@@ -42,13 +44,27 @@ HDWebmobile Coupon Links adds two things to WooCommerce's own coupons:
 If it helps your site, please consider [leaving an honest review on WordPress.org](https://wordpress.org/support/plugin/hdwebmobile-coupon-links/reviews/#new-post) -- it helps other WordPress users find it. Found a problem or have an idea? Please [open a support topic](https://wordpress.org/support/plugin/hdwebmobile-coupon-links/) first so it can be fixed.
 
 = Need help with your store? =
-This plugin is made by [HD Web Mobile](https://hdwebmobile.com/), a small WordPress and WooCommerce studio. If you'd like it set up or customised for your site, or your site has a speed, checkout or PHP update problem, there are [fixed-price fixes and custom work](https://hdwebmobile.com/pricing/). Questions about the plugin itself are always answered for free here in the support forum. To find out quickly when an update breaks your checkout, there is also [Store Guardian](https://hdwebmobile.com/plugins/hdwebmobile-store-guardian/), a paid plugin that places a test order every hour.
+This plugin is made by [HD Web Mobile](https://hdwebmobile.com/), a small WordPress and WooCommerce studio. If you'd like it set up or customised for your site, or your site has a speed, checkout or PHP update problem, there are [fixed-price fixes and custom work](https://hdwebmobile.com/pricing/). Questions about the plugin itself are always answered for free here in the support forum.
 
 == Installation ==
 
 1. Upload the plugin files to the `/wp-content/plugins/hdwebmobile-coupon-links` directory, or install the plugin through the WordPress plugins screen directly.
 2. Activate the plugin through the 'Plugins' screen in WordPress. WooCommerce must already be installed and active.
 3. See **WooCommerce > HDWebmobile > Coupon Links & Conditions** for a short how-to and the link format.
+
+== Frequently Asked Questions ==
+
+= Does it work with High-Performance Order Storage (HPOS)? =
+Yes. The plugin declares HPOS compatibility and uses the WooCommerce order API, so it works with both HPOS and the older posts-based order storage.
+
+= Does it work with the block-based Cart and Checkout? =
+Yes. The coupon is applied to the cart through WooCommerce itself, so it shows on the block-based and the classic Cart and Checkout.
+
+= Will it work with my theme? =
+Yes. Coupon links work from any page, and the coupon shows in WooCommerce's own cart and checkout, on classic and block themes.
+
+= Does it send data to external services? =
+No. It makes no remote requests and includes no tracking. Everything stays on your site.
 
 == How to Use ==
 
